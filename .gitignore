@@ -2,3 +2,5 @@ node_modules/
 backend/data/
 .env
 .DS_Store
+# ESP32 WiFi name and password (see firmware/esp32-node/esp32-node.ino)
+secrets.h
