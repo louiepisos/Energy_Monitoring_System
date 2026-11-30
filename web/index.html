@@ -1,27 +1,1230 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Energy Monitor</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Energy Monitor</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%232370cd'/%3E%3Cpath d='M13 4 6.5 13H11l-1 7 6.5-9H12z' fill='white'/%3E%3C/svg%3E">
+<style>
+  /* ---------- Colour roles (light). Dark values are set below, both for the OS setting and the theme button. ---------- */
+  :root {
+    color-scheme: light;
+    --page: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f6f7f9;
+    --surface-3: #eceef1;
+    --ink: #191919;
+    --ink-2: #666666;
+    --line: rgba(11, 11, 11, 0.10);
+    --line-2: rgba(11, 11, 11, 0.18);
+    --grid: #e7e7e7;
+    --axis: #c2c2c2;
+    --btn: #2370cd;
+    --btn-hover: #1b64be;
+    --accent-ink: #1757ac;
+    --accent-wash: #eaf2fd;
+    --track: #cce3fd;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --good-ink: #006c10;
+    --warning-ink: #8a5300;
+    --critical-ink: #b42324;
+    --good-wash: #e8f6ea;
+    --warning-wash: #fff5dc;
+    --critical-wash: #fdeceb;
+    --warning-track: #feeab8;
+    --critical-track: #f8d0d0;
+    --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-hover: 0 6px 18px rgba(16, 24, 40, 0.08);
+    --radius: 14px;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --surface-2: #202020; --surface-3: #2a2a2a;
+      --ink: #efefef; --ink-2: #9c9c9c;
+      --line: rgba(255, 255, 255, 0.10); --line-2: rgba(255, 255, 255, 0.18);
+      --grid: #303030; --axis: #474747;
+      --btn: #2370cd; --btn-hover: #2b7ee0; --accent-ink: #84b9f3; --accent-wash: rgba(51, 140, 237, 0.16);
+      --track: #0e3d7e;
+      --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+      --good-ink: #53c556; --warning-ink: #fbb315; --critical-ink: #eb6263;
+      --good-wash: rgba(10, 172, 35, 0.14); --warning-wash: rgba(251, 179, 21, 0.14); --critical-wash: rgba(220, 60, 61, 0.16);
+      --warning-track: rgba(251, 179, 21, 0.25); --critical-track: rgba(220, 60, 61, 0.28);
+      --shadow: none; --shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.4);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface: #191919; --surface-2: #202020; --surface-3: #2a2a2a;
+    --ink: #efefef; --ink-2: #9c9c9c;
+    --line: rgba(255, 255, 255, 0.10); --line-2: rgba(255, 255, 255, 0.18);
+    --grid: #303030; --axis: #474747;
+    --btn: #2370cd; --btn-hover: #2b7ee0; --accent-ink: #84b9f3; --accent-wash: rgba(51, 140, 237, 0.16);
+    --track: #0e3d7e;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888;
+    --good-ink: #53c556; --warning-ink: #fbb315; --critical-ink: #eb6263;
+    --good-wash: rgba(10, 172, 35, 0.14); --warning-wash: rgba(251, 179, 21, 0.14); --critical-wash: rgba(220, 60, 61, 0.16);
+    --warning-track: rgba(251, 179, 21, 0.25); --critical-track: rgba(220, 60, 61, 0.28);
+    --shadow: none; --shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+
+  /* ---------- Base ---------- */
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+  .hidden { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--btn); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+  svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .note { color: var(--ink-2); font-size: 0.8125rem; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 34px; padding: 0 14px; border-radius: 8px;
+         border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); font-weight: 600; font-size: 0.875rem; white-space: nowrap; }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--btn); border-color: var(--btn); color: #fff; }
+  .btn.primary:hover { background: var(--btn-hover); border-color: var(--btn-hover); }
+  .btn.ghost { background: transparent; border-color: transparent; color: var(--ink-2); }
+  .btn.ghost:hover { background: var(--surface-3); color: var(--ink); }
+  .btn.small { height: 28px; padding: 0 10px; font-size: 0.8125rem; }
+  .input { height: 36px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); width: 100%; }
+  .input:focus { border-color: var(--btn); outline: none; box-shadow: 0 0 0 3px var(--accent-wash); }
+
+  .badge { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+  .badge svg.i { width: 12px; height: 12px; }
+  .badge.real { background: var(--accent-wash); color: var(--accent-ink); }
+  .badge.sim { background: var(--surface-3); color: var(--ink-2); }
+
+  /* ---------- Login ---------- */
+  .login-shell { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  .login-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 32px;
+                box-shadow: 0 10px 30px rgba(16, 24, 40, 0.08); }
+  .login-card h1 { font-size: 1.375rem; font-weight: 700; margin-top: 24px; }
+  .login-card .lead { color: var(--ink-2); font-size: 0.9rem; margin-top: 4px; }
+  .field { display: grid; gap: 6px; margin-top: 16px; }
+  .field label { font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+  #loginError { color: var(--critical-ink); font-size: 0.875rem; min-height: 1.4em; margin-top: 12px; }
+  .login-card .btn { width: 100%; height: 40px; margin-top: 6px; }
+  .login-foot { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--ink-2); }
+
+  /* ---------- Top bar ---------- */
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 9px; background: var(--btn); color: #fff; display: grid; place-items: center; flex: none; }
+  .brand-mark svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
+  .brand-name { font-weight: 700; font-size: 1rem; line-height: 1.15; }
+  .brand-sub { font-size: 0.75rem; color: var(--ink-2); line-height: 1.2; }
+
+  .topbar { position: sticky; top: 0; z-index: 10; background: var(--surface);
+            background: color-mix(in srgb, var(--surface) 90%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 10px 24px; flex-wrap: wrap; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--surface-3); border-radius: 10px; }
+  .tab { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
+         color: var(--ink-2); font-weight: 600; font-size: 0.875rem; }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-current="page"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10); }
+  .tab .key { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+  .tab .tag { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.04em; color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; line-height: 1.4; }
+  .topbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+  .status { display: inline-flex; align-items: center; gap: 8px; font-size: 0.8125rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px var(--good-wash); }
+  .status.offline .dot { background: var(--critical); box-shadow: 0 0 0 3px var(--critical-wash); }
+  .user { display: inline-flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; }
+  .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-wash); color: var(--accent-ink); display: grid; place-items: center;
+            font-weight: 700; font-size: 0.8rem; text-transform: uppercase; }
+
+  /* ---------- Page ---------- */
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 24px 48px; }
+  .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+  .page-title { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .page-sub { color: var(--ink-2); font-size: 0.875rem; margin-top: 2px; }
+  .stack { display: grid; gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 22px; min-width: 0; }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .card-title { font-size: 0.9375rem; font-weight: 650; }
+  .card-sub { font-size: 0.8125rem; color: var(--ink-2); margin-top: 1px; }
+  .card-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  .tile { padding: 16px 18px; }
+  .tile-label { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; font-weight: 500; color: var(--ink-2); }
+  .tile-value { font-size: 1.75rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.2; margin-top: 6px; overflow-wrap: anywhere; }
+  .tile-sub { font-size: 0.8125rem; color: var(--ink-2); margin-top: 2px; }
+  .tile-value.good { color: var(--good-ink); } .tile-value.warning { color: var(--warning-ink); }
+
+  /* ---------- Alerts ---------- */
+  #banners { display: grid; gap: 10px; margin-bottom: 16px; }
+  #banners:empty { display: none; }
+  .alert { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+  .alert .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+  .alert.warning { border-left: 3px solid var(--warning); } .alert.warning .ico { background: var(--warning-wash); color: var(--warning-ink); }
+  .alert.critical { border-left: 3px solid var(--critical); } .alert.critical .ico { background: var(--critical-wash); color: var(--critical-ink); }
+  .alert b { display: block; font-size: 0.875rem; }
+  .alert p { font-size: 0.875rem; color: var(--ink-2); margin-top: 1px; }
+
+  /* ---------- Room hero ---------- */
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 32px; align-items: center; padding: 26px 28px; }
+  .hero-label { display: flex; align-items: center; gap: 8px; font-size: 0.875rem; font-weight: 600; color: var(--ink-2); }
+  .hero-value { font-size: clamp(56px, 8vw, 88px); font-weight: 650; line-height: 1; letter-spacing: -0.03em; margin: 10px 0 12px; }
+  .hero-value .unit { font-size: 0.3em; font-weight: 600; color: var(--ink-2); margin-left: 8px; letter-spacing: 0; }
+  .hero.stale .hero-value { color: var(--ink-2); }
+  .hero-meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8125rem; color: var(--ink-2); }
+  .hero-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 0 var(--good); animation: pulse 2s infinite; }
+  .stale .live-dot, .live-dot.off { background: var(--ink-2); animation: none; }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(10, 172, 35, 0.45); } 70% { box-shadow: 0 0 0 7px rgba(10, 172, 35, 0); } 100% { box-shadow: 0 0 0 0 rgba(10, 172, 35, 0); } }
+
+  .switch { display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 12px; min-width: 240px; border: 1px solid var(--line-2); border-radius: 12px;
+            background: var(--surface); text-align: left; }
+  .switch:hover { background: var(--surface-2); }
+  .switch-track { position: relative; width: 40px; height: 24px; flex: none; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--line-2); transition: background 0.2s; }
+  .switch-thumb { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform 0.2s; }
+  .switch[aria-checked="true"] .switch-track { background: var(--btn); border-color: var(--btn); }
+  .switch[aria-checked="true"] .switch-thumb { transform: translateX(16px); }
+  .switch b { display: block; font-size: 0.9rem; }
+  .switch small { display: block; color: var(--ink-2); font-size: 0.8rem; }
+
+  /* ---------- Charts ---------- */
+  .chart { position: relative; height: 260px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.8125rem; color: var(--ink-2); margin-bottom: 10px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .legend .ln { width: 14px; height: 2px; border-radius: 2px; background: var(--c); }
+  details.table-view { margin-top: 12px; }
+  details.table-view summary { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font-size: 0.8125rem; font-weight: 600; color: var(--ink-2); }
+  details.table-view summary::-webkit-details-marker { display: none; }
+  details.table-view summary:hover { color: var(--ink); }
+  details.table-view[open] summary { margin-bottom: 8px; }
+  details.table-view .table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+  details.table-view th { position: sticky; top: 0; background: var(--surface); }
+
+  /* ---------- Segmented bar (bill share) ---------- */
+  .segbar { display: flex; gap: 2px; height: 28px; margin: 4px 0 10px; }
+  .seg { display: flex; align-items: center; height: 100%; padding: 0 8px; border-radius: 4px; background: var(--c); color: #fff;
+         font-size: 0.75rem; font-weight: 650; white-space: nowrap; min-width: 4px; }
+  .segbar.empty { background: var(--surface-3); border-radius: 4px; align-items: center; justify-content: center; font-size: 0.8125rem; color: var(--ink-2); }
+
+  /* ---------- Meter (budget) ---------- */
+  .meter { height: 10px; border-radius: 999px; background: var(--track); overflow: hidden; margin: 12px 0 10px; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--series-1); transition: width 0.4s ease; }
+  .meter.warning { background: var(--warning-track); } .meter.warning i { background: var(--warning); }
+  .meter.over { background: var(--critical-track); } .meter.over i { background: var(--critical); }
+  .meter.none { background: var(--surface-3); }
+  .budget-figure { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .budget-figure b { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.01em; }
+  .budget-figure span { color: var(--ink-2); font-size: 0.875rem; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+  .row .input { width: 11em; }
+
+  .pill { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 650; white-space: nowrap; }
+  .pill svg.i { width: 12px; height: 12px; }
+  .pill.ok { background: var(--good-wash); color: var(--good-ink); }
+  .pill.warning { background: var(--warning-wash); color: var(--warning-ink); }
+  .pill.over { background: var(--critical-wash); color: var(--critical-ink); }
+  .pill.none, .pill.low, .pill.medium { background: var(--surface-3); color: var(--ink-2); }
+  .pill.high { background: var(--accent-wash); color: var(--accent-ink); }
+  .pill.taught { background: var(--good-wash); color: var(--good-ink); }
+  .pill.on { background: var(--good-wash); color: var(--good-ink); }
+
+  /* ---------- Appliances ---------- */
+  .appl-list { display: grid; gap: 8px; }
+  .appl { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); }
+  .appl-ico { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--accent-wash); color: var(--accent-ink); }
+  .appl-body { flex: 1; min-width: 0; }
+  .appl-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .appl-meta { font-size: 0.8125rem; color: var(--ink-2); }
+  .empty { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--line-2); border-radius: 10px; color: var(--ink-2); font-size: 0.875rem; }
+  .taught-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .taught-list:empty { display: none; }
+  .taught-list span { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 0.8125rem; }
+  .taught-list button { border: 0; background: none; color: var(--ink-2); padding: 0 6px; font-size: 1rem; line-height: 1; border-radius: 999px; }
+  .taught-list button:hover { color: var(--critical-ink); }
+  .subhead { font-size: 0.75rem; font-weight: 650; color: var(--ink-2); margin-top: 16px; }
+
+  /* ---------- Tables ---------- */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+  th { text-align: left; font-weight: 600; font-size: 0.75rem; color: var(--ink-2); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr:hover td { background: var(--surface-2); }
+  th.n, td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  tfoot td { font-weight: 650; border-top: 1px solid var(--line-2); border-bottom: 0; }
+  .room-cell { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+  .room-cell .key { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .guess { display: inline-flex; align-items: center; gap: 8px; }
+
+  /* ---------- Room cards (landlord) ---------- */
+  .room-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .room-card { display: block; width: 100%; text-align: left; padding: 18px 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+               box-shadow: var(--shadow); transition: border-color 0.15s, box-shadow 0.15s; }
+  .room-card:hover { border-color: var(--line-2); box-shadow: var(--shadow-hover); }
+  .rc-head { display: flex; align-items: center; gap: 8px; }
+  .rc-head .key { width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
+  .rc-name { font-weight: 650; }
+  .rc-head .badge { margin-left: auto; }
+  .rc-watts { font-size: 2rem; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; margin-top: 12px; }
+  .rc-watts span { font-size: 0.875rem; font-weight: 600; color: var(--ink-2); margin-left: 4px; letter-spacing: 0; }
+  .room-card.stale .rc-watts { color: var(--ink-2); }
+  .rc-status { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--ink-2); margin-top: 4px; }
+  .rc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
+  .rc-stats dt { font-size: 0.75rem; color: var(--ink-2); }
+  .rc-stats dd { margin: 0; font-weight: 650; }
+  .rc-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 0.8125rem; }
+  .rc-open { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-ink); font-weight: 600; }
+
+  /* ---------- Dialog & footer ---------- */
+  dialog { width: min(92vw, 400px); padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--ink); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25); }
+  dialog::backdrop { background: rgba(10, 12, 16, 0.45); }
+  dialog h2 { font-size: 1.125rem; font-weight: 700; }
+  dialog .row { justify-content: flex-end; margin-top: 20px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 0.75rem; color: var(--ink-2); }
+
+  @media (max-width: 980px) {
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 16px 14px 40px; }
+    .topbar-inner { padding: 10px 14px; }
+    .topbar-right { margin-left: 0; width: 100%; justify-content: space-between; }
+    .hero { grid-template-columns: 1fr; padding: 20px; }
+    .switch { min-width: 0; width: 100%; }
+    .tile-value { font-size: 1.4rem; }
+  }
+  @media (max-width: 420px) { .tiles { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-  <h1>Energy Monitor (placeholder)</h1>
-  <p>Placeholder page. Swap it for the real dashboard. It's only here to show the API works.</p>
-  <table border="1" cellpadding="4">
-    <thead><tr><th>Time (UTC)</th><th>Room</th><th>Watts</th><th>Away</th><th>On</th></tr></thead>
-    <tbody id="rows"></tbody>
-  </table>
-  <script>
-    async function load() {
-      const res = await fetch('/api/readings?limit=15');
-      const data = await res.json();
-      document.getElementById('rows').innerHTML = data.map(r =>
-        `<tr><td>${r.recorded_at}</td><td>${r.room}</td><td>${r.watts}</td><td>${r.away}</td><td>${r.on.join(', ')}</td></tr>`
-      ).join('');
+
+<!-- LOGIN -->
+<div id="login" class="login-shell hidden">
+  <form id="loginForm" class="login-card" autocomplete="on">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5 7.5-10.5H12z"/></svg></span>
+      <span><span class="brand-name">Energy Monitor</span><br><span class="brand-sub">Boarding house electricity</span></span>
+    </div>
+    <h1>Log in</h1>
+    <p class="lead">See your room's electricity use, bill and forecast.</p>
+    <div class="field">
+      <label for="username">Username</label>
+      <input class="input" type="text" id="username" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input class="input" type="password" id="password" autocomplete="current-password" required>
+    </div>
+    <p id="loginError" role="alert"></p>
+    <button class="btn primary" type="submit">Log in</button>
+    <p class="login-foot">Prototype. Room A is measured by a real ESP32 clamp sensor; the other rooms are simulated.</p>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark"><svg viewBox="0 0 24 24"><path d="M13 3 5.5 13.5H11l-1 7.5 7.5-10.5H12z"/></svg></span>
+        <span><span class="brand-name">Energy Monitor</span><br><span class="brand-sub">Boarding house electricity</span></span>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Rooms"></nav>
+      <div class="topbar-right">
+        <span class="status" id="status" aria-live="polite"><span class="dot"></span><span id="updated">Connecting…</span></span>
+        <button class="btn ghost small" id="themeBtn" type="button"></button>
+        <span class="user"><span class="avatar" id="avatar"></span><span id="whoText"></span></span>
+        <button class="btn small" id="logoutBtn" type="button">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title" id="pageTitle"></h1>
+        <p class="page-sub" id="pageSub"></p>
+      </div>
+    </div>
+
+    <div id="banners"></div>
+
+    <!-- LANDLORD OVERVIEW -->
+    <section id="overview" class="stack hidden">
+      <div class="tiles">
+        <div class="card tile"><div class="tile-label" data-icon="bolt">Using right now</div><div class="tile-value" id="oNow">--</div><div class="tile-sub" id="oNowSub"></div></div>
+        <div class="card tile"><div class="tile-label" data-icon="calendar">This month so far</div><div class="tile-value" id="oMonth">--</div><div class="tile-sub" id="oMonthSub"></div></div>
+        <div class="card tile"><div class="tile-label" data-icon="trend">Forecast for the month</div><div class="tile-value" id="oForecast">--</div><div class="tile-sub">All rooms, if use continues like this</div></div>
+        <div class="card tile"><div class="tile-label" data-icon="bell">Alerts</div><div class="tile-value" id="oAlerts">--</div><div class="tile-sub" id="oAlertsSub"></div></div>
+      </div>
+
+      <div class="room-cards" id="roomCards"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Bill split this month</h2>
+            <p class="card-sub" id="billNote"></p>
+          </div>
+          <div class="card-actions">
+            <label for="billInput" class="note">Actual bill (₱)</label>
+            <input class="input" type="number" id="billInput" min="0" step="0.01" placeholder="Use the estimate" style="width:11em">
+            <button class="btn small" id="csvBtn" type="button" data-icon="download">Download CSV</button>
+          </div>
+        </div>
+        <div class="segbar" id="shareBar" role="img"></div>
+        <div class="legend" id="shareLegend"></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Room</th><th class="n">kWh</th><th class="n">Share</th><th class="n">Pays</th><th class="n">Forecast</th><th>Budget</th></tr></thead>
+            <tbody id="billRows"></tbody>
+            <tfoot id="billFoot"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Power by room, last 24 hours</h2>
+            <p class="card-sub">Average watts per 15 minutes. Gaps mean the room sent no readings.</p>
+          </div>
+        </div>
+        <div class="legend" id="ovLegend"></div>
+        <div class="chart"><canvas id="ovChart" aria-label="Line chart of watts per room over the last 24 hours"></canvas></div>
+        <details class="table-view"><summary data-icon="table">View as table</summary><div class="table-wrap" id="ovTable"></div></details>
+      </div>
+    </section>
+
+    <!-- ONE ROOM -->
+    <section id="roomView" class="stack hidden">
+      <div class="card hero" id="hero">
+        <div>
+          <div class="hero-label" id="heroLabel">Using right now</div>
+          <div class="hero-value"><span id="watts">--</span><span class="unit">W</span></div>
+          <div class="hero-meta" id="heroMeta"></div>
+        </div>
+        <button class="switch" id="awayBtn" role="switch" aria-checked="false" type="button">
+          <span class="switch-track"><span class="switch-thumb"></span></span>
+          <span><b>Away mode</b><small id="awayText">Off</small></span>
+        </button>
+      </div>
+
+      <div class="tiles">
+        <div class="card tile"><div class="tile-label" data-icon="sun">Today</div><div class="tile-value" id="tToday">--</div><div class="tile-sub" id="tTodaySub"></div></div>
+        <div class="card tile"><div class="tile-label" data-icon="calendar">This month so far</div><div class="tile-value" id="tMonth">--</div><div class="tile-sub" id="tMonthSub"></div></div>
+        <div class="card tile"><div class="tile-label" data-icon="trend">Forecast for the month</div><div class="tile-value" id="tForecast">--</div><div class="tile-sub" id="tForecastSub"></div></div>
+        <div class="card tile"><div class="tile-label" data-icon="leaf">CO₂ this month</div><div class="tile-value" id="tCo2">--</div><div class="tile-sub">Estimate, from the kWh used</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div><h2 class="card-title">Power, last 24 hours</h2><p class="card-sub" id="lineSub">Average watts per 15 minutes</p></div></div>
+          <div class="chart"><canvas id="lineChart" aria-label="Line chart of watts over the last 24 hours"></canvas></div>
+          <details class="table-view"><summary data-icon="table">View as table</summary><div class="table-wrap" id="lineTable"></div></details>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h2 class="card-title">Energy per day, last 7 days</h2><p class="card-sub">kWh per Philippine day</p></div></div>
+          <div class="chart"><canvas id="dailyChart" aria-label="Column chart of kWh per day"></canvas></div>
+          <details class="table-view"><summary data-icon="table">View as table</summary><div class="table-wrap" id="dailyTable"></div></details>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div><h2 class="card-title">Monthly budget</h2><p class="card-sub">A warning comes at 80% spent, or when the forecast goes over</p></div>
+            <span class="pill none" id="budgetStatus"></span>
+          </div>
+          <div class="budget-figure" id="budgetFigure"></div>
+          <div class="meter none" id="budgetMeter" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100"><i id="budgetFill"></i></div>
+          <p class="note" id="budgetText"></p>
+          <div class="row">
+            <label for="budgetInput" class="note">Budget (₱)</label>
+            <input class="input" type="number" id="budgetInput" min="1" step="1" placeholder="e.g. 1500">
+            <button class="btn small primary" id="budgetSave" type="button">Save</button>
+            <button class="btn small" id="budgetClear" type="button">Remove</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div><h2 class="card-title">Appliances on now</h2><p class="card-sub">Estimated from the room's total watts. Teach a name to make it certain.</p></div>
+          </div>
+          <div class="appl-list" id="onNow"></div>
+          <p class="subhead" id="taughtHead">Taught appliances</p>
+          <div class="taught-list" id="taughtList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div><h2 class="card-title">Switch-ons in the last 24 hours</h2><p class="card-sub" id="eventNote">Each jump in the room's watts, matched to the most likely appliance</p></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>When</th><th class="n">Ran for</th><th class="n">Watts</th><th>Best guess</th><th></th></tr></thead>
+            <tbody id="eventRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span>Energy Monitor · prototype</span>
+      <span>Times are Philippine time (UTC+8). Watts are estimated from the measured current at a fixed mains voltage. Appliance names are best guesses unless taught. Simulated rooms show generated data.</span>
+    </footer>
+  </main>
+</div>
+
+<dialog id="teachDialog">
+  <form method="dialog" id="teachForm">
+    <h2>Teach this appliance</h2>
+    <p class="note" id="teachInfo" style="margin-top:4px"></p>
+    <div class="field">
+      <label for="teachName">What is it called?</label>
+      <input class="input" type="text" id="teachName" maxlength="40" required placeholder="e.g. Electric fan">
+    </div>
+    <div class="row">
+      <button class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button class="btn primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/chart.umd.js"></script>
+<script>
+const OFFSET = 8 * 3600 * 1000;           // Philippine time = UTC+8
+const REFRESH_MS = 5000;
+const SLOW_EVERY_MS = 30000;              // appliances and the slower charts change slowly
+const LIVE_MS = 2 * 60 * 1000;            // a reading newer than this counts as live
+const BUCKET_MS = 15 * 60 * 1000;         // chart buckets (matches /api/series?bucket=15)
+const SLOTS = 96;                         // 24 hours of 15-minute buckets
+const state = { user: null, rooms: [], view: null, awayBusy: false, slow: {} };
+const charts = {};
+const tables = {};
+let teachTarget = null;
+
+const $ = (id) => document.getElementById(id);
+const peso = (n) => '₱' + Number(n).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = (n, d = 2) => Number(n).toLocaleString('en-PH', { minimumFractionDigits: d, maximumFractionDigits: d });
+const kwh = (n) => num(n, Math.abs(n) < 0.1 && n !== 0 ? 3 : 2);
+const toDb = (d) => d.toISOString().slice(0, 19).replace('T', ' ');
+const fromDb = (s) => new Date(s.replace(' ', 'T') + 'Z');
+const clock = (d) => new Date(d).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
+const clockSec = (d) => new Date(d).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit', second: '2-digit' });
+const hourLabel = (d) => new Date(d).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric' });
+const dayClock = (d) => new Date(d).toLocaleString('en-PH', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const monthName = (d) => new Date(d).toLocaleDateString('en-PH', { timeZone: 'Asia/Manila', month: 'long', year: 'numeric' });
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const roomName = (code) => `Room ${code}`;
+const duration = (m) => (m >= 120 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+function startOfTodayUtc() {
+  const local = new Date(Date.now() + OFFSET);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - OFFSET);
+}
+
+// ---------------------------------------------------------------------------
+// Icons (simple line icons, drawn in the text colour)
+// ---------------------------------------------------------------------------
+const ICONS = {
+  bolt: '<path d="M13 3 5.5 13.5H11l-1 7.5 7.5-10.5H12z"/>',
+  calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  trend: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  stop: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  sensor: '<path d="M5 12.6a10 10 0 0 1 14 0"/><path d="M8.5 16.1a5 5 0 0 1 7 0"/><path d="M12 20h.01"/>',
+  chip: '<rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>',
+  plug: '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v4a6 6 0 0 1-12 0z"/><path d="M12 18v4"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+};
+const icon = (name) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+document.querySelectorAll('[data-icon]').forEach((el) => el.insertAdjacentHTML('afterbegin', icon(el.dataset.icon)));
+
+// ---------------------------------------------------------------------------
+// Theme: Auto (follows the computer) / Light / Dark
+// ---------------------------------------------------------------------------
+const THEMES = ['auto', 'light', 'dark'];
+let themeMode = 'auto';
+try { themeMode = localStorage.getItem('em-theme') || 'auto'; } catch {}
+function applyTheme(mode) {
+  themeMode = THEMES.includes(mode) ? mode : 'auto';
+  if (themeMode === 'auto') document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme', themeMode);
+  try { localStorage.setItem('em-theme', themeMode); } catch {}
+  const label = { auto: 'Auto', light: 'Light', dark: 'Dark' }[themeMode];
+  $('themeBtn').innerHTML = icon(themeMode === 'auto' ? 'auto' : themeMode === 'dark' ? 'moon' : 'sun') + `<span>${label}</span>`;
+  $('themeBtn').setAttribute('aria-label', `Colour theme: ${label}. Click to change.`);
+  if (state.user) { dropCharts(); refresh(true); }
+}
+$('themeBtn').addEventListener('click', () => applyTheme(THEMES[(THEMES.indexOf(themeMode) + 1) % THEMES.length]));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+  if (themeMode === 'auto' && state.user) { dropCharts(); refresh(true); }
+});
+applyTheme(themeMode);
+
+// ---------------------------------------------------------------------------
+// API
+// ---------------------------------------------------------------------------
+class AuthError extends Error {}
+async function api(path, options = {}) {
+  const res = await fetch(path, {
+    ...options,
+    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+  });
+  if (res.status === 401 && path !== '/api/login') throw new AuthError('logged out');
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || `${path} returned ${res.status}`);
+  return body;
+}
+const post = (path, data) => api(path, { method: 'POST', body: JSON.stringify(data) });
+
+// ---------------------------------------------------------------------------
+// Rooms: each room keeps one colour everywhere (tabs, cards, bill split, chart)
+// ---------------------------------------------------------------------------
+function roomSlot(code) {
+  // The landlord sees every room (sorted by code); a tenant only gets their own, so fall back to the letter.
+  const order = state.user && state.user.role === 'landlord' ? state.rooms.map((r) => r.code) : ['A', 'B', 'C'];
+  const i = order.indexOf(code);
+  return i >= 0 && i < 3 ? i + 1 : 0;   // only 3 colours are checked for colour-blind safety
+}
+const roomColorVar = (code) => (roomSlot(code) ? `var(--series-${roomSlot(code)})` : 'var(--ink-2)');
+const roomColor = (code) => (roomSlot(code) ? cssVar(`--series-${roomSlot(code)}`) : cssVar('--ink-2'));
+const sourceBadge = (sim) => (sim
+  ? `<span class="badge sim">${icon('chip')}Simulated</span>`
+  : `<span class="badge real">${icon('sensor')}Real sensor</span>`);
+
+// ---------------------------------------------------------------------------
+// Charts
+// ---------------------------------------------------------------------------
+function rgba(hex, a) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+function chartDefaults() {
+  Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+  Chart.defaults.font.size = 12;
+  Chart.defaults.color = cssVar('--ink-2');
+  Chart.defaults.borderColor = cssVar('--grid');
+}
+function tooltipOptions(label, title) {
+  return {
+    backgroundColor: cssVar('--surface'), borderColor: cssVar('--line-2'), borderWidth: 1,
+    titleColor: cssVar('--ink-2'), bodyColor: cssVar('--ink'),
+    titleFont: { weight: '500', size: 12 }, bodyFont: { weight: '600', size: 13 },
+    padding: 10, cornerRadius: 8, caretSize: 0, usePointStyle: true, boxPadding: 6,
+    filter: (item) => item.parsed.y !== null && item.parsed.y !== undefined,
+    callbacks: {
+      title,
+      label,
+      labelPointStyle: () => ({ pointStyle: 'line', rotation: 0 }),
+      labelColor: (c) => ({ borderColor: c.dataset.keyColor, backgroundColor: c.dataset.keyColor, borderWidth: 2 }),
+    },
+  };
+}
+// A thin vertical line that follows the pointer on line charts
+const crosshair = {
+  id: 'crosshair',
+  afterDatasetsDraw(chart) {
+    const active = chart.tooltip && chart.tooltip.getActiveElements ? chart.tooltip.getActiveElements() : [];
+    if (!active.length) return;
+    const x = Math.round(active[0].element.x) + 0.5;
+    const { top, bottom } = chart.chartArea;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.strokeStyle = cssVar('--axis');
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
+    ctx.restore();
+  },
+};
+// A dot (with a ring in the card colour) on the newest point of each line, and optionally its value
+const endMarker = {
+  id: 'endMarker',
+  afterDatasetsDraw(chart, args, opts) {
+    const ctx = chart.ctx;
+    chart.data.datasets.forEach((ds, di) => {
+      const meta = chart.getDatasetMeta(di);
+      if (meta.hidden) return;
+      let i = ds.data.length - 1;
+      while (i >= 0 && (ds.data[i] === null || ds.data[i] === undefined)) i--;
+      if (i < 0 || !meta.data[i]) return;
+      const p = meta.data[i];
+      ctx.save();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fillStyle = cssVar('--surface'); ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = ds.keyColor; ctx.fill();
+      if (opts && opts.label) {
+        const text = opts.label(ds.data[i]);
+        ctx.font = `600 12px ${Chart.defaults.font.family}`;
+        ctx.fillStyle = cssVar('--ink');
+        ctx.textAlign = 'right';
+        const above = p.y - 22 > chart.chartArea.top;
+        ctx.textBaseline = above ? 'bottom' : 'top';
+        ctx.fillText(text, p.x - 4, above ? p.y - 9 : p.y + 9);
+      }
+      ctx.restore();
+    });
+  },
+};
+// The value printed above one column (today's)
+const capLabel = {
+  id: 'capLabel',
+  afterDatasetsDraw(chart, args, opts) {
+    if (!opts || !opts.text) return;
+    const bar = chart.getDatasetMeta(0).data[opts.index];
+    if (!bar) return;
+    const ctx = chart.ctx;
+    ctx.save();
+    ctx.font = `600 12px ${Chart.defaults.font.family}`;
+    ctx.fillStyle = cssVar('--ink');
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText(opts.text, bar.x, bar.y - 6);
+    ctx.restore();
+  },
+};
+
+function upsertChart(id, build, update) {
+  const c = charts[id];
+  if (c) { update(c); c.update('none'); return; }
+  chartDefaults();
+  charts[id] = new Chart($(id), build());
+}
+function dropCharts() { Object.values(charts).forEach((c) => c.destroy()); for (const k in charts) delete charts[k]; }
+
+// 96 fifteen-minute slots ending at endMs, so the chart always shows a full 24 hours
+function makeSlots(endMs) {
+  const last = Math.floor(endMs / BUCKET_MS) * BUCKET_MS;
+  return Array.from({ length: SLOTS }, (_, i) => last - (SLOTS - 1 - i) * BUCKET_MS);
+}
+function fitSeries(slots, points) {
+  const byBucket = new Map(points.map((p) => [Math.floor(fromDb(p.t).getTime() / BUCKET_MS) * BUCKET_MS, p.watts]));
+  return slots.map((s) => (byBucket.has(s) ? byBucket.get(s) : null));
+}
+function slotTick(ms) {
+  const d = new Date(ms + OFFSET);
+  return d.getUTCMinutes() === 0 && d.getUTCHours() % 3 === 0 ? hourLabel(ms) : null;
+}
+function lineDataset(code, data, fill) {
+  const col = roomColor(code);
+  return {
+    label: roomName(code), data, keyColor: col, borderColor: col, backgroundColor: rgba(col, 0.10), fill: fill ? 'origin' : false,
+    borderWidth: 2, borderJoinStyle: 'round', borderCapStyle: 'round', tension: 0, spanGaps: false,
+    pointRadius: 0, pointHitRadius: 0, pointHoverRadius: 4, pointHoverBorderWidth: 2,
+    pointHoverBackgroundColor: col, pointHoverBorderColor: cssVar('--surface'),
+  };
+}
+function lineConfig(slots, datasets, endLabel) {
+  return {
+    type: 'line',
+    data: { labels: slots, datasets },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: tooltipOptions((c) => `${Math.round(c.parsed.y).toLocaleString('en-PH')} W  ${c.dataset.label}`,
+          (items) => (items.length ? dayClock(items[0].chart.data.labels[items[0].dataIndex]) : '')),
+        endMarker: endLabel ? { label: endLabel } : {},
+      },
+      scales: {
+        x: { grid: { display: false }, border: { color: cssVar('--axis') },
+             ticks: { autoSkip: false, maxRotation: 0, callback(v, i) { return slotTick(this.chart.data.labels[i]); } } },
+        y: { beginAtZero: true, grace: '8%', grid: { color: cssVar('--grid') }, border: { display: false },
+             ticks: { maxTicksLimit: 5, callback: (v) => `${Number(v).toLocaleString('en-PH')} W` } },
+      },
+    },
+    plugins: [crosshair, endMarker],
+  };
+}
+function updateLine(c, slots, datasets) {
+  c.data.labels = slots;
+  datasets.forEach((d, i) => { if (c.data.datasets[i]) c.data.datasets[i].data = d.data; });
+}
+
+// "View as table" twins of every chart (filled only when opened)
+function setTable(id, headers, rows) {
+  tables[id] = { headers, rows };
+  if ($(id).closest('details').open) drawTable(id);
+}
+function drawTable(id) {
+  const t = tables[id];
+  if (!t) return;
+  $(id).innerHTML = t.rows.length
+    ? `<table><thead><tr>${t.headers.map((h, i) => `<th class="${i ? 'n' : ''}">${esc(h)}</th>`).join('')}</tr></thead>` +
+      `<tbody>${t.rows.map((r) => `<tr>${r.map((v, i) => `<td class="${i ? 'n' : ''}">${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    : '<p class="note" style="padding:12px">No data in this period.</p>';
+}
+document.addEventListener('toggle', (e) => {
+  if (e.target.matches && e.target.matches('details.table-view') && e.target.open) drawTable(e.target.querySelector('.table-wrap').id);
+}, true);
+
+// ---------------------------------------------------------------------------
+// Login
+// ---------------------------------------------------------------------------
+async function start() {
+  try {
+    state.user = await api('/api/me');
+    showApp();
+  } catch {
+    showLogin();
+  }
+}
+function showLogin() {
+  state.user = null;
+  dropCharts();
+  $('app').classList.add('hidden');
+  $('login').classList.remove('hidden');
+  $('password').value = '';
+  $('username').focus();
+}
+function showApp() {
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  const u = state.user;
+  const isLandlord = u.role === 'landlord';
+  $('whoText').textContent = isLandlord ? (u.username.toLowerCase() === 'landlord' ? 'Landlord' : `${u.username} (landlord)`) : `${u.username} · ${roomName(u.room)}`;
+  $('avatar').textContent = (u.username || '?').charAt(0);
+  state.rooms = [];
+  state.slow = {};
+  state.view = isLandlord ? 'overview' : u.room;
+  refresh(true);
+}
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('loginError').textContent = '';
+  try {
+    state.user = await post('/api/login', { username: $('username').value.trim(), password: $('password').value });
+    showApp();
+  } catch (err) {
+    $('loginError').textContent = err.message;
+  }
+});
+$('logoutBtn').addEventListener('click', async () => {
+  try { await post('/api/logout', {}); } catch {}
+  showLogin();
+});
+
+// ---------------------------------------------------------------------------
+// Tabs (landlord only)
+// ---------------------------------------------------------------------------
+function renderTabs() {
+  if (state.user.role !== 'landlord') { $('tabs').classList.add('hidden'); return; }
+  $('tabs').classList.remove('hidden');
+  const tab = (id, inner) => `<button class="tab" type="button" data-view="${esc(id)}" ${id === state.view ? 'aria-current="page"' : ''}>${inner}</button>`;
+  $('tabs').innerHTML = tab('overview', 'Overview') + state.rooms.map((r) =>
+    tab(r.code, `<span class="key" style="--c:${roomColorVar(r.code)}"></span>${esc(roomName(r.code))}${r.is_simulated ? '<span class="tag" title="Simulated">SIM</span>' : ''}`)).join('');
+}
+function openView(view) {
+  if (view === state.view) return;
+  state.view = view;
+  dropCharts();
+  window.scrollTo({ top: 0 });
+  refresh(true);
+}
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab');
+  if (b) openView(b.dataset.view);
+});
+$('roomCards').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-view]');
+  if (b) openView(b.dataset.view);
+});
+
+function needSlow(key, force) {
+  const due = force || !state.slow[key] || Date.now() - state.slow[key] > SLOW_EVERY_MS;
+  if (due) state.slow[key] = Date.now();
+  return due;
+}
+
+// ---------------------------------------------------------------------------
+// One room
+// ---------------------------------------------------------------------------
+async function loadRoom(code, forceSlow) {
+  const room = state.rooms.find((r) => r.code === code);
+  if (!room) throw new Error(`${roomName(code)} is not in the database.`);
+  const slow = needSlow('room:' + code, forceSlow);
+
+  const fast = Promise.all([
+    api(`/api/readings?room=${code}&limit=1`),
+    api(`/api/usage?room=${code}&from=${encodeURIComponent(toDb(startOfTodayUtc()))}`),
+    api(`/api/forecast?room=${code}`),
+    api(`/api/series?room=${code}&hours=24&bucket=15`),
+    api(`/api/budget?room=${code}`),
+    api('/api/alerts'),
+  ]);
+  const slowP = slow ? Promise.all([api(`/api/appliances?room=${code}&hours=24`), api(`/api/daily?room=${code}&days=7`), api(`/api/labels?room=${code}`)]) : null;
+
+  const [latest, usage, month, series, budget, alerts] = await fast;
+  const now = latest[0];
+  const lastMs = now ? fromDb(now.recorded_at).getTime() : null;
+  const live = !!now && Date.now() - lastMs <= LIVE_MS;
+
+  $('pageTitle').innerHTML = `${esc(roomName(code))} ${sourceBadge(room.is_simulated)}`;
+  $('pageSub').textContent = `Billing month: ${monthName(fromDb(month.cycle_start || toDb(new Date())))}`;
+
+  // Hero: the one big number
+  $('hero').classList.toggle('stale', !live);
+  $('watts').textContent = now ? Math.round(now.watts).toLocaleString('en-PH') : '--';
+  $('heroLabel').innerHTML = live ? '<span class="live-dot"></span>Using right now' : '<span class="live-dot off"></span>Not live';
+  const meta = [];
+  meta.push(!now ? 'No readings yet' : live ? `Last reading ${clockSec(lastMs)}` : `Last reading ${dayClock(lastMs)}`);
+  meta.push(room.is_simulated ? `${icon('chip')}Simulated data` : `${icon('sensor')}ESP32 + clamp sensor`);
+  $('heroMeta').innerHTML = meta.map((m) => `<span>${m}</span>`).join('');
+
+  $('awayBtn').setAttribute('aria-checked', String(!!room.away));
+  $('awayText').textContent = room.away ? 'On: alerts if something stays on' : 'Off';
+
+  // Tiles
+  $('tToday').textContent = `${kwh(usage.kwh)} kWh`;
+  $('tTodaySub').textContent = `${peso(usage.cost)} so far today`;
+  $('tMonth').textContent = peso(month.bill_so_far);
+  $('tMonthSub').textContent = `${kwh(month.kwh_so_far)} kWh over ${num(month.days_elapsed, 1)} days`;
+  $('tForecast').textContent = peso(month.forecast_bill);
+  $('tForecastSub').textContent = `About ${num(month.forecast_kwh, 1)} kWh by the end of the month`;
+  $('tCo2').textContent = `${num(month.kwh_so_far * 0.7, 1)} kg`;
+
+  renderBudget(budget);
+
+  // 24-hour line: a full day, ending now (or at the last reading if the room is not live)
+  const slots = makeSlots(live || !now ? Date.now() : lastMs);
+  const ys = fitSeries(slots, series.points);
+  $('lineSub').textContent = live || !now ? 'Average watts per 15 minutes' : `Up to the last reading, ${dayClock(lastMs)}`;
+  const sets = [lineDataset(code, ys, true)];
+  upsertChart('lineChart', () => lineConfig(slots, sets, (v) => `${Math.round(v).toLocaleString('en-PH')} W`), (c) => updateLine(c, slots, sets));
+  setTable('lineTable', ['Time', 'Average watts'],
+    slots.map((s, i) => [s, ys[i]]).filter((r) => r[1] !== null).reverse().map(([s, w]) => [dayClock(s), `${Math.round(w).toLocaleString('en-PH')} W`]));
+
+  if (slowP) {
+    const [appl, daily, labels] = await slowP;
+    renderAppliances(appl, labels);
+    renderDaily(code, daily.days);
+  }
+  return alerts.filter((a) => a.room === code);
+}
+
+function renderDaily(code, days) {
+  const todayKey = new Date(Date.now() + OFFSET).toISOString().slice(0, 10);
+  const labels = days.map((d) => {
+    if (d.date === todayKey) return 'Today';
+    const day = new Date(d.date + 'T00:00:00Z');
+    return `${day.toLocaleDateString('en-PH', { timeZone: 'UTC', weekday: 'short' })} ${day.getUTCDate()}`;
+  });
+  const data = days.map((d) => d.kwh);
+  const costs = days.map((d) => d.cost);
+  const col = roomColor(code);
+  const last = days.length - 1;
+  const cap = { index: last, text: last >= 0 ? `${kwh(data[last])} kWh` : '' };
+  upsertChart('dailyChart', () => ({
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'kWh', data, costs, keyColor: col, backgroundColor: col, hoverBackgroundColor: rgba(col, 0.8),
+      maxBarThickness: 24, borderRadius: 4, borderSkipped: 'start' }] },
+    options: {
+      maintainAspectRatio: false, animation: false,
+      interaction: { mode: 'index', intersect: false },
+      plugins: {
+        legend: { display: false },
+        tooltip: tooltipOptions((c) => `${kwh(c.parsed.y)} kWh  ·  ${peso(c.dataset.costs[c.dataIndex])}`, (items) => (items.length ? items[0].label : '')),
+        capLabel: cap,
+      },
+      scales: {
+        x: { grid: { display: false }, border: { color: cssVar('--axis') }, ticks: { maxRotation: 0 } },
+        y: { beginAtZero: true, grace: '18%', grid: { color: cssVar('--grid') }, border: { display: false },
+             ticks: { maxTicksLimit: 5, callback: (v) => Number(v).toLocaleString('en-PH', { maximumFractionDigits: 3 }) } },
+      },
+    },
+    plugins: [capLabel],
+  }), (c) => {
+    c.data.labels = labels;
+    c.data.datasets[0].data = data;
+    c.data.datasets[0].costs = costs;
+    c.options.plugins.capLabel = cap;
+  });
+  setTable('dailyTable', ['Day', 'kWh', 'Cost'], days.map((d, i) => [labels[i], kwh(d.kwh), peso(d.cost)]));
+}
+
+function renderBudget(b) {
+  const st = b.budget ? b.status : 'none';
+  const word = { ok: 'On track', warning: 'Watch out', over: 'Over budget', none: 'No budget' }[st] || st;
+  $('budgetStatus').className = `pill ${st}`;
+  $('budgetStatus').innerHTML = (st === 'ok' ? icon('check') : st === 'none' ? '' : icon('alert')) + word;
+  $('budgetMeter').className = `meter ${st}`;
+  const pct = b.budget ? Math.max(0, Math.min(100, b.pct_spent)) : 0;
+  $('budgetFill').style.width = pct + '%';
+  $('budgetMeter').setAttribute('aria-valuenow', String(Math.round(pct)));
+  if (!b.budget) {
+    $('budgetFigure').innerHTML = `<b>${peso(b.spent)}</b><span>spent this month</span>`;
+    $('budgetText').textContent = `No budget set. Forecast for the month: ${peso(b.forecast)}.`;
+  } else {
+    $('budgetFigure').innerHTML = `<b>${peso(b.spent)}</b><span>of ${peso(b.budget)}</span>`;
+    $('budgetText').textContent = `${num(b.pct_spent, 1)}% used · ` +
+      `${b.remaining >= 0 ? peso(b.remaining) + ' left' : peso(-b.remaining) + ' over'} · forecast ${peso(b.forecast)}`;
+  }
+}
+
+// How sure the guess is, in words. A name the tenant taught counts as "Taught".
+function confidence(e) {
+  if (e.candidates && e.candidates[0] && e.candidates[0].taught && e.candidates[0].name === e.guess) return ['taught', 'Taught'];
+  const c = e.confidence || 0;
+  return c >= 0.7 ? ['high', 'High confidence'] : c >= 0.4 ? ['medium', 'Medium confidence'] : ['low', 'Low confidence'];
+}
+function confPill(e) {
+  const [cls, word] = confidence(e);
+  return `<span class="pill ${cls}" title="${Math.round((e.confidence || 0) * 100)}% match">${cls === 'taught' ? icon('check') : ''}${word}</span>`;
+}
+
+function renderAppliances(appl, labels) {
+  $('onNow').innerHTML = appl.on_now.length
+    ? appl.on_now.map((e) => `<div class="appl"><span class="appl-ico">${icon('plug')}</span>
+        <div class="appl-body"><div class="appl-name">${esc(e.guess)}</div><div class="appl-meta">${Math.round(e.watts).toLocaleString('en-PH')} W · on now</div></div>
+        ${confPill(e)}</div>`).join('')
+    : `<div class="empty">${icon('check')}<span>Nothing big is on right now, only the always-on load.</span></div>`;
+
+  const events = appl.events.slice(0, 12);
+  $('eventRows').innerHTML = events.map((e, i) => {
+    const when = e.still_on
+      ? `${esc(dayClock(fromDb(e.start)))} <span class="pill on" style="margin-left:6px">On now</span>`
+      : `${esc(dayClock(fromDb(e.start)))} – ${esc(clock(fromDb(e.end)))}`;
+    const others = e.candidates.slice(1).map((c) => `${c.name} ${Math.round(c.confidence * 100)}%`).join(', ');
+    return `<tr><td>${when}</td><td class="n">${duration(e.minutes)}</td><td class="n">${Math.round(e.watts).toLocaleString('en-PH')} W</td>
+      <td title="${esc(others ? 'Also possible: ' + others : '')}"><span class="guess">${esc(e.guess)} ${confPill(e)}</span></td>
+      <td style="text-align:right"><button class="btn small" type="button" data-teach="${i}">Teach</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="note">No switch-ons detected in the last 24 hours.</td></tr>';
+  $('eventNote').textContent = appl.events.length > 12
+    ? `Showing the 12 newest of ${appl.events.length}. Hover a guess to see other possibilities.`
+    : 'Each jump in the room\'s watts, matched to the most likely appliance. Hover a guess to see other possibilities.';
+  $('eventRows')._events = events;
+
+  $('taughtHead').classList.toggle('hidden', !labels.length);
+  $('taughtList').innerHTML = labels.map((l) =>
+    `<span>${esc(l.name)} · ${Math.round(l.watts).toLocaleString('en-PH')} W<button type="button" data-unlearn="${l.id}" aria-label="Forget ${esc(l.name)}" title="Forget">×</button></span>`).join('');
+}
+
+$('eventRows').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-teach]');
+  if (!b) return;
+  const ev = $('eventRows')._events[Number(b.dataset.teach)];
+  teachTarget = { room: state.view, watts: ev.watts };
+  $('teachInfo').textContent = `It used about ${Math.round(ev.watts)} W. Best guess so far: ${ev.guess}.`;
+  $('teachName').value = '';
+  $('teachDialog').showModal();
+  $('teachName').focus();
+});
+$('teachForm').addEventListener('submit', async (e) => {
+  if (e.submitter && e.submitter.value !== 'save') return;
+  try {
+    await post('/api/labels', { room: teachTarget.room, name: $('teachName').value.trim(), watts: teachTarget.watts });
+    refresh(true);
+  } catch (err) { showBanners([], err.message); }
+});
+$('taughtList').addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-unlearn]');
+  if (!b) return;
+  try { await api(`/api/labels/${b.dataset.unlearn}`, { method: 'DELETE' }); refresh(true); }
+  catch (err) { showBanners([], err.message); }
+});
+
+$('awayBtn').addEventListener('click', async () => {
+  if (state.awayBusy) return;
+  state.awayBusy = true;
+  try { await post('/api/away', { room: state.view, away: $('awayBtn').getAttribute('aria-checked') !== 'true' }); }
+  catch (err) { showBanners([], err.message); }
+  state.awayBusy = false;
+  refresh();
+});
+$('budgetSave').addEventListener('click', async () => {
+  const amount = Number($('budgetInput').value);
+  if (!(amount > 0)) { showBanners([], 'Type a budget above 0.'); return; }
+  try { await post('/api/budget', { room: state.view, amount }); $('budgetInput').value = ''; refresh(); }
+  catch (err) { showBanners([], err.message); }
+});
+$('budgetClear').addEventListener('click', async () => {
+  try { await post('/api/budget', { room: state.view, amount: null }); refresh(); }
+  catch (err) { showBanners([], err.message); }
+});
+
+// ---------------------------------------------------------------------------
+// Landlord overview
+// ---------------------------------------------------------------------------
+let lastBills = null;
+async function loadOverview(forceSlow) {
+  const total = $('billInput').value;
+  const slow = needSlow('overview', forceSlow);
+  const [bills, alerts, latest] = await Promise.all([
+    api('/api/bills' + (total !== '' ? `?total=${encodeURIComponent(total)}` : '')),
+    api('/api/alerts'),
+    Promise.all(state.rooms.map((r) => api(`/api/readings?room=${r.code}&limit=1`))),
+  ]);
+  const seriesP = slow ? Promise.all(state.rooms.map((r) => api(`/api/series?room=${r.code}&hours=24&bucket=15`))) : null;
+  lastBills = bills;
+
+  $('pageTitle').textContent = 'Overview';
+  $('pageSub').textContent = `Billing month: ${monthName(fromDb(bills.cycle_start))} · ${state.rooms.length} rooms`;
+
+  // Latest reading per room
+  const nowMs = Date.now();
+  const lastBy = {};
+  state.rooms.forEach((r, i) => {
+    const x = latest[i][0];
+    const ms = x ? fromDb(x.recorded_at).getTime() : null;
+    lastBy[r.code] = { watts: x ? x.watts : null, ms, live: !!x && nowMs - ms <= LIVE_MS };
+  });
+  const liveRooms = state.rooms.filter((r) => lastBy[r.code].live);
+
+  // Tiles
+  $('oNow').textContent = liveRooms.length ? `${Math.round(liveRooms.reduce((s, r) => s + lastBy[r.code].watts, 0)).toLocaleString('en-PH')} W` : '--';
+  $('oNowSub').textContent = `${liveRooms.length} of ${state.rooms.length} rooms sending live readings`;
+  $('oMonth').textContent = peso(bills.total_amount);
+  $('oMonthSub').textContent = `${kwh(bills.total_kwh)} kWh · ${bills.total_is_actual ? 'split of the actual bill' : `estimate at ₱${bills.rate}/kWh`}`;
+  $('oForecast').textContent = peso(bills.forecast_bill);
+  $('oAlerts').textContent = String(alerts.length);
+  $('oAlerts').className = 'tile-value ' + (alerts.length ? 'warning' : 'good');
+  $('oAlertsSub').textContent = alerts.length ? 'Details are shown above' : 'All clear';
+
+  // Room cards
+  $('roomCards').innerHTML = bills.rooms.map((r) => {
+    const l = lastBy[r.room] || { watts: null, ms: null, live: false };
+    const status = l.live ? `<span class="live-dot"></span>Live · ${clock(l.ms)}`
+      : l.ms ? `<span class="live-dot off"></span>Not live · last reading ${dayClock(l.ms)}` : '<span class="live-dot off"></span>No readings yet';
+    const budget = r.budget ? `<span class="pill ${r.budget_status}">${r.budget_status === 'ok' ? icon('check') : icon('alert')}${{ ok: 'On track', warning: 'Watch out', over: 'Over budget' }[r.budget_status] || ''}</span>` : '<span></span>';
+    return `<button class="room-card ${l.live ? '' : 'stale'}" type="button" data-view="${esc(r.room)}">
+      <div class="rc-head"><span class="key" style="--c:${roomColorVar(r.room)}"></span><span class="rc-name">${esc(roomName(r.room))}</span>${sourceBadge(r.is_simulated)}</div>
+      <div class="rc-watts">${l.watts === null ? '--' : Math.round(l.watts).toLocaleString('en-PH')}<span>W</span></div>
+      <div class="rc-status">${status}</div>
+      <dl class="rc-stats"><div><dt>This month</dt><dd>${peso(r.amount)}</dd></div><div><dt>Forecast</dt><dd>${peso(r.forecast_bill)}</dd></div></dl>
+      <div class="rc-foot">${budget}<span class="rc-open">Open ${icon('arrow')}</span></div>
+    </button>`;
+  }).join('');
+
+  // Bill split: one whole, split into rooms
+  $('billNote').textContent = bills.total_is_actual
+    ? 'Your bill, split in proportion to each room\'s kWh. Shared loads are spread the same way.'
+    : `No bill typed in, so this is an estimate: kWh × ₱${bills.rate} per kWh. Type the real bill to split it.`;
+  const parts = bills.rooms.filter((r) => r.share_pct > 0);
+  const bar = $('shareBar');
+  if (!parts.length) {
+    bar.className = 'segbar empty';
+    bar.textContent = 'No electricity used yet this month';
+    bar.setAttribute('aria-label', 'No electricity used yet this month');
+  } else {
+    bar.className = 'segbar';
+    bar.innerHTML = parts.map((r) => `<div class="seg" style="flex:${r.share_pct} 1 0;--c:${roomColorVar(r.room)}" title="${esc(roomName(r.room))}: ${num(r.share_pct, 1)}%, ${peso(r.amount)}"><span>${Math.round(r.share_pct)}%</span></div>`).join('');
+    bar.setAttribute('aria-label', 'Share of the bill: ' + parts.map((r) => `${roomName(r.room)} ${num(r.share_pct, 1)}%`).join(', '));
+    // Only keep a label that fits inside its block
+    bar.querySelectorAll('.seg').forEach((seg) => { const t = seg.firstChild; if (t && t.offsetWidth + 14 > seg.clientWidth) t.remove(); });
+  }
+  $('shareLegend').innerHTML = bills.rooms.map((r) =>
+    `<span><i class="sw" style="--c:${roomColorVar(r.room)}"></i>${esc(roomName(r.room))}${r.is_simulated ? ' (simulated)' : ''}</span>`).join('');
+
+  const budgetCell = (r) => (r.budget
+    ? `<span class="pill ${r.budget_status}">${peso(r.budget)}</span>`
+    : '<span class="note">None</span>');
+  $('billRows').innerHTML = bills.rooms.map((r) =>
+    `<tr><td><span class="room-cell"><span class="key" style="--c:${roomColorVar(r.room)}"></span>${esc(roomName(r.room))}</span>
+       ${r.is_simulated ? '<span class="badge sim" style="margin-left:6px">Simulated</span>' : ''}</td>
+     <td class="n">${kwh(r.kwh)}</td><td class="n">${num(r.share_pct, 1)}%</td><td class="n">${peso(r.amount)}</td>
+     <td class="n">${peso(r.forecast_bill)}</td><td>${budgetCell(r)}</td></tr>`).join('');
+  $('billFoot').innerHTML = `<tr><td>Total</td><td class="n">${kwh(bills.total_kwh)}</td><td class="n">100%</td><td class="n">${peso(bills.total_amount)}</td><td class="n">${peso(bills.forecast_bill)}</td><td></td></tr>`;
+
+  // 24-hour line per room
+  if (seriesP) {
+    const series = await seriesP;
+    const slots = makeSlots(Date.now());
+    const sets = state.rooms.map((r, i) => lineDataset(r.code, fitSeries(slots, series[i].points), false));
+    upsertChart('ovChart', () => lineConfig(slots, sets, null), (c) => updateLine(c, slots, sets));
+    $('ovLegend').innerHTML = state.rooms.map((r, i) => {
+      const empty = sets[i].data.every((v) => v === null);
+      return `<span><i class="ln" style="--c:${roomColorVar(r.code)}"></i>${esc(roomName(r.code))}${empty ? ' (no data in the last 24 hours)' : ''}</span>`;
+    }).join('');
+    const rows = slots.map((s, i) => [s, ...sets.map((d) => d.data[i])]).filter((r) => r.slice(1).some((v) => v !== null)).reverse();
+    setTable('ovTable', ['Time', ...state.rooms.map((r) => roomName(r.code))],
+      rows.map(([s, ...ws]) => [dayClock(s), ...ws.map((w) => (w === null ? '–' : `${Math.round(w).toLocaleString('en-PH')} W`))]));
+  }
+  return alerts;
+}
+$('csvBtn').addEventListener('click', () => {
+  if (!lastBills) return;
+  const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+  const lines = [['Room', 'kWh', 'Share %', 'Amount PHP', 'Forecast PHP', 'Budget PHP'].join(',')];
+  for (const r of lastBills.rooms) lines.push([q(roomName(r.room)), r.kwh, r.share_pct, r.amount, r.forecast_bill, r.budget ?? ''].join(','));
+  lines.push(['Total', lastBills.total_kwh, '', lastBills.total_amount, lastBills.forecast_bill, ''].join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' }));
+  a.download = `energy-bills-${lastBills.cycle_start.slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+let billTimer;
+$('billInput').addEventListener('input', () => { clearTimeout(billTimer); billTimer = setTimeout(() => refresh(), 400); });
+
+// ---------------------------------------------------------------------------
+// Shared
+// ---------------------------------------------------------------------------
+const alertInfo = {
+  left_on: ['warning', 'Something may be left on'],
+  budget_warning: ['warning', 'Budget warning'],
+  budget_over: ['critical', 'Over budget'],
+};
+function showBanners(alerts, errorMsg) {
+  let html = '';
+  if (errorMsg) html += `<div class="alert critical" role="alert"><span class="ico">${icon('stop')}</span><div><b>Problem</b><p>${esc(errorMsg)}</p></div></div>`;
+  for (const a of alerts || []) {
+    const [kind, title] = alertInfo[a.kind] || ['warning', 'Alert'];
+    html += `<div class="alert ${kind}"><span class="ico">${icon('alert')}</span><div><b>${esc(title)}</b><p>${esc(a.message)}</p></div></div>`;
+  }
+  $('banners').innerHTML = html;
+}
+function setStatus(ok) {
+  $('status').classList.toggle('offline', !ok);
+  $('updated').textContent = ok ? `Live · updated ${clockSec(Date.now())}` : 'Offline · retrying';
+}
+
+let refreshing = false;
+let queued = null;
+async function refresh(forceSlow = false) {
+  if (!state.user) return;
+  if (refreshing) { queued = { force: forceSlow || (queued && queued.force) }; return; }
+  refreshing = true;
+  try {
+    state.rooms = await api('/api/rooms');
+    renderTabs();
+    const isOverview = state.view === 'overview';
+    $('overview').classList.toggle('hidden', !isOverview);
+    $('roomView').classList.toggle('hidden', isOverview);
+    const alerts = isOverview ? await loadOverview(forceSlow) : await loadRoom(state.view, forceSlow);
+    showBanners(alerts);
+    setStatus(true);
+  } catch (err) {
+    if (err instanceof AuthError) { showLogin(); }
+    else {
+      showBanners([], err.message + ' Is npm start running in the backend folder?');
+      setStatus(false);
     }
-    load();
-    setInterval(load, 2000);
-  </script>
+  }
+  refreshing = false;
+  if (queued) { const q = queued; queued = null; refresh(q.force); }
+}
+
+setInterval(() => refresh(), REFRESH_MS);
+start();
+</script>
 </body>
 </html>
