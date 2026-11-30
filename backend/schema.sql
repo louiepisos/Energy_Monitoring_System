@@ -56,3 +56,37 @@ CREATE TABLE IF NOT EXISTS bills (
   amount       REAL NOT NULL,                      -- PHP
   created_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- Away mode switch per room (set from the dashboard with POST /api/away)
+CREATE TABLE IF NOT EXISTS room_state (
+  room_id    INTEGER PRIMARY KEY REFERENCES rooms(id),
+  away       INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Login accounts. A tenant belongs to one room; the landlord can see everything.
+-- (The older "users" table above is kept for the Telegram idea; logins use this one.)
+CREATE TABLE IF NOT EXISTS accounts (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  username      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  role          TEXT NOT NULL CHECK (role IN ('landlord', 'tenant')),
+  room_id       INTEGER REFERENCES rooms(id),
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Monthly budget per room, in PHP
+CREATE TABLE IF NOT EXISTS budgets (
+  room_id     INTEGER PRIMARY KEY REFERENCES rooms(id),
+  monthly_php REAL NOT NULL CHECK (monthly_php > 0),
+  updated_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- Names a tenant taught the system, e.g. "Ate Mia's aircon" = 870 W
+CREATE TABLE IF NOT EXISTS appliance_labels (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  room_id    INTEGER NOT NULL REFERENCES rooms(id),
+  name       TEXT NOT NULL,
+  watts      REAL NOT NULL CHECK (watts > 0),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);

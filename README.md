@@ -29,10 +29,11 @@ You'll see an "ExperimentalWarning: SQLite" message when it starts. That's norma
 ```bash
 cd backend
 npm install
+npm run users -- demo     # makes the logins (landlord, tenant-a, tenant-b, tenant-c). Write the passwords down!
 npm start
 ```
 
-Open http://localhost:3000. Then, in a second terminal, send some fake readings:
+Open http://localhost:3000 and log in. A tenant sees only their own room; the landlord sees everything. Other account commands: `npm run users -- list`, `add`, `passwd`, `remove` (see the top of `backend/scripts/users.js`). Then, in a second terminal, send some fake readings:
 
 ```bash
 cd backend
@@ -89,3 +90,10 @@ See `docs/TASKS.md`. The agreed data format is in `docs/API_CONTRACT.md`.
 ## Working together
 
 See `CONTRIBUTING.md`.
+
+## Login, device key and demo checklist
+
+- Real nodes and the simulator send readings with the header `x-device-key`. Set the same value in the firmware and as the `DEVICE_KEY` environment variable on the server (the default `change-me-device-key` is for development only).
+- Logins use salted password hashes and a signed cookie. For a real deployment, put the server behind HTTPS and set `SESSION_SECRET`.
+- `npm run eval` checks the appliance detection against the fake data (the seed script knows which appliances were really on).
+- Before the demo: `npm run seed -- --clear`, then `npm run seed -- --rooms=B,C`, so no fake data is mixed into room A.

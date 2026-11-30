@@ -42,13 +42,45 @@ function kwhFromReadings(readings, { maxGapSeconds = DEFAULT_MAX_GAP_SECONDS } =
 
 /**
  * Splits one electric bill between rooms in proportion to each room's kWh.
+ *
+ * Shared loads (hallway light, water pump, etc.) are not metered, so they are
+ * spread across the rooms in the same proportion as their own usage. Whoever
+ * uses more pays more of the shared part too. If nobody used any power, the bill
+ * is split equally.
+ *
+ * Amounts are rounded to centavos, and the leftover centavos go to the rooms with
+ * the biggest remainders, so the amounts always add up to totalAmount exactly.
+ *
  * @param {number} totalAmount  total bill in PHP
  * @param {Object<string, number>} kwhByRoom  e.g. { A: 42.1, B: 30.5, C: 51.0 }
  * @returns {Object<string, number>}  PHP per room, e.g. { A: 410.2, B: 297.2, C: 497.1 }
- * Decide how to handle shared loads (hallway light, etc.) and write it down.
  */
 function splitBill(totalAmount, kwhByRoom) {
-  throw new Error('TODO: not implemented yet');
+  if (!Number.isFinite(totalAmount) || totalAmount < 0) {
+    throw new Error('totalAmount must be a number, 0 or more');
+  }
+  const codes = Object.keys(kwhByRoom);
+  if (codes.length === 0) return {};
+  for (const c of codes) {
+    if (!Number.isFinite(kwhByRoom[c]) || kwhByRoom[c] < 0) {
+      throw new Error(`kWh for room ${c} must be a number, 0 or more`);
+    }
+  }
+
+  const totalKwh = codes.reduce((sum, c) => sum + kwhByRoom[c], 0);
+  const totalCents = Math.round(totalAmount * 100);
+
+  const shares = codes.map((c) => {
+    const exact = totalKwh > 0 ? (totalCents * kwhByRoom[c]) / totalKwh : totalCents / codes.length;
+    return { code: c, cents: Math.floor(exact + 1e-9), remainder: exact - Math.floor(exact + 1e-9) };
+  });
+
+  let left = totalCents - shares.reduce((sum, s) => sum + s.cents, 0);
+  [...shares].sort((a, b) => b.remainder - a.remainder).forEach((s) => {
+    if (left > 0) { s.cents += 1; left -= 1; }
+  });
+
+  return Object.fromEntries(shares.map((s) => [s.code, s.cents / 100]));
 }
 
 module.exports = { kwhFromReadings, splitBill };

@@ -8,6 +8,8 @@
 // Different server:          API_URL=http://192.168.1.10:3000/api/readings npm run simulate
 
 const URL = process.env.API_URL || 'http://localhost:3000/api/readings';
+// Has to match DEVICE_KEY on the server (the default is fine for development)
+const DEVICE_KEY = process.env.DEVICE_KEY || 'change-me-device-key';
 const only = (process.env.SIM_ROOMS || 'A,B,C').split(',').map((s) => s.trim());
 
 const rooms = [
@@ -34,7 +36,7 @@ function tick() {
 
     fetch(URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-device-key': DEVICE_KEY },
       body: JSON.stringify(body),
     })
       .then((res) => {

@@ -11,4 +11,14 @@ module.exports = {
   // If the gap between two readings is longer than this (in seconds),
   // we treat the node as offline and don't count that gap.
   MAX_GAP_SECONDS: 300,
+
+  // The ESP32 and the simulator send this in the "x-device-key" header when they post
+  // readings. Change it (set the DEVICE_KEY environment variable) before a real demo,
+  // and put the same value in the firmware.
+  DEVICE_KEY: process.env.DEVICE_KEY || 'change-me-device-key',
+
+  // Signs the login cookies. If you don't set it, a new random one is made every time
+  // the server starts, which just means everyone has to log in again after a restart.
+  SESSION_SECRET: process.env.SESSION_SECRET || require('crypto').randomBytes(32).toString('hex'),
+  SESSION_HOURS: 8,
 };
