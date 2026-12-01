@@ -8,7 +8,7 @@ School project: an ESP32 with one SCT-013-030 clamp measures Room A's watts and 
 
 ## Mains safety
 - The clamp goes around a window of an AC line splitter rated **220 V, 15 A max** (about 3,300 W). Nothing is cut or opened.
-- The clamp is on the **X1** window with `CLAMP_TURNS = 1` (the team can't use X10). For calibration and the demo the team is borrowing a kettle or rice cooker (steady, resistive, clearly above the noise). A fan (about 40-70 W) is near the noise floor: highest speed only, or two fans through a power strip.
+- The clamp is on the **X1** window with `CLAMP_TURNS = 1` (the team can't use X10). The calibration and demo load is a 650 W oven toaster (steady, resistive, well above the noise). Fans (about 40-70 W) sit at the noise floor, so don't demo with one.
 - Team rule (docs/TASKS.md): one person handles the mains side, and the adviser is told first.
 - Plug in with the appliance OFF; unplug the splitter before moving the clamp.
 
@@ -21,10 +21,10 @@ School project: an ESP32 with one SCT-013-030 clamp measures Room A's watts and 
 - WiFi name and password go in `secrets.h` (gitignored; the sketch says how to create it). `SERVER_URL` = the backend laptop's IP on the same WiFi, port 3000.
 - Posts a 10 s average to `POST /api/readings` as room A. At start-up it zeroes the noise for 5 s (appliance must be OFF), then follows slow drift while reading 0 W. Raw idle noise is about 0.15-0.52 A depending on the day; the 0 W cut-off is applied to raw clamp amps (MIN_AMPS 0.15), so with the calibration below, loads under about 70 W are lost in the noise.
 - Calibrated 2026-12-01 with a 650 W oven toaster (both elements): it read 315 W, so `CALIBRATION = 2.06`.
-- `CALIBRATION` = known watts / shown watts, measured with a steady resistive load (kettle, rice cooker, hair dryer on heat), not motors, chargers or a cycling iron. With only a fan, leave it at 1.0 and just compare with the fan's label (a sanity check, not a calibration).
+- To recalibrate: new `CALIBRATION` = current `CALIBRATION` × known watts / shown watts, with a steady resistive load (toaster, kettle, rice cooker, hair dryer on heat), never a fan, charger or cycling iron. Don't reopen the clamp before the demo: 2.06 assumes its current closure.
 - `firmware/bias-test/` prints the GPIO 33 voltage, for checking the wiring.
 
 ## Backend and dashboard
-- `cd backend`, `npm install`, `npm start` (Node 22.13+). Dashboard: http://localhost:3000. Tests: `npm test`.
+- `cd backend`, `npm install`, `npm start` (Node 22.13+). On a Windows laptop where PowerShell blocks `npm` ("running scripts is disabled", as on the presentation laptop), type `npm.cmd` instead. Dashboard: http://localhost:3000. Tests: `npm test`.
 - Logins: `npm run users -- demo` (passwords are printed once). Demo data: `npm run seed -- --clear --rooms=B,C` (deletes ALL readings). Live B and C: `$env:SIM_ROOMS="B,C"; npm run simulate`.
 - Windows firewall: allow inbound TCP 3000 on Private AND Public (phone hotspots usually count as Public). A non-admin shell can't read firewall rules with Get-NetFirewallRule; use `netsh advfirewall firewall show rule name=...`.
