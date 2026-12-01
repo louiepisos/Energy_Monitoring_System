@@ -40,12 +40,13 @@ const char* DEVICE_KEY     = "change-me-device-key";  // must match DEVICE_KEY o
 const int   CLAMP_PIN          = 33;     // ADC1, keeps working while WiFi is on
 const float MAINS_VOLTS        = 230.0;  // fixed estimate, there is no voltage sensor
 const float AMPS_PER_VOLT      = 30.0;   // SCT-013-030: 30 A gives 1 V
-const float CALIBRATION        = 1.0;    // tune later against a known load (needs mains, so not yet)
+const float CALIBRATION        = 2.06;   // 2026-12-01: 650 W oven toaster (both elements) read 315 W, so 650 / 315
 const float DEFAULT_NOISE_AMPS = 0.43;   // used if the start-up check fails (idle was about 0.43 A on 2026-11-30)
 const float MAX_NOISE_AMPS     = 1.0;    // more than this at start-up means something was switched on
 const float NOISE_MARGIN       = 1.05;   // the zero sits 5% above the average noise
 const float NOISE_FOLLOW_S     = 30.0;   // while it reads 0 W, the zero follows drift over about 30 s
-const float MIN_AMPS           = 0.15;   // after noise removal, less than this counts as 0 W (about 35 W)
+const float MIN_AMPS           = 0.15;   // raw clamp amps after noise removal, before calibration: less counts as 0 W (about 70 W on X1)
+const float CLAMP_TURNS        = 1.0;    // splitter window the clamp is on: 1 = X1, 10 = X10 (small loads only, max about 600 W)
 
 const unsigned long SAMPLE_WINDOW_MS = 500;    // about 30 cycles of 60 Hz mains
 const unsigned long ZERO_MS          = 5000;   // how long the start-up noise check listens
@@ -178,6 +179,7 @@ void setup() {
   analogSetPinAttenuation(CLAMP_PIN, ADC_11db);  // reads up to about 3.1 V
   Serial.println();
   Serial.println("Energy Monitor node, room A. Clamp on GPIO 33.");
+  Serial.printf("Set for the splitter's X%g window: readings are divided by %g.\n", CLAMP_TURNS, CLAMP_TURNS);
 
   measureAmps();  // one practice window, to check how fast we sample
   Serial.printf("Sampling about %ld times per second\n", lastSampleCount * 1000 / (long)SAMPLE_WINDOW_MS);
@@ -196,19 +198,20 @@ void setup() {
 }
 
 void loop() {
-  float measured = measureAmps();                    // takes SAMPLE_WINDOW_MS
-  float amps = removeNoise(measured) * CALIBRATION;
-  if (amps < MIN_AMPS) {
-    amps = 0;
+  float measured = measureAmps();                    // what the clamp sees; takes SAMPLE_WINDOW_MS
+  float clampAmps = removeNoise(measured);           // still in raw clamp amps, like the noise
+  if (clampAmps < MIN_AMPS) {
+    clampAmps = 0;
     // It reads 0 W, so what we measured is noise: let the zero follow its slow drift.
     // (When an appliance shows up, this stops, so a real load is never zeroed away.)
     if (measured < MAX_NOISE_AMPS) {
       noiseAvg += (measured - noiseAvg) * ((SAMPLE_WINDOW_MS / 1000.0) / NOISE_FOLLOW_S);
     }
   }
+  float amps = clampAmps * CALIBRATION / CLAMP_TURNS;  // calibrate; the X10 window loops the wire 10 times
   float watts = amps * MAINS_VOLTS;
 
-  Serial.printf("Measured %.3f A  |  after noise removal %.3f A  ->  %.1f W\n", measured, amps, watts);
+  Serial.printf("Measured %.3f A  |  real current %.3f A  ->  %.1f W\n", measured, amps, watts);
 
   wattsSum += watts;
   wattsCount++;

@@ -7,7 +7,8 @@ School project: an ESP32 with one SCT-013-030 clamp measures Room A's watts and 
 - Windows. Never commit `firmware/esp32-node/secrets.h` (WiFi name and password) or `backend/data/`. Don't push straight to `main` (CONTRIBUTING.md).
 
 ## Mains safety
-- The clamp goes around the **X1** window of an AC line splitter rated **220 V, 15 A max** (about 3,300 W). Nothing is cut or opened.
+- The clamp goes around a window of an AC line splitter rated **220 V, 15 A max** (about 3,300 W). Nothing is cut or opened.
+- The clamp is on the **X1** window with `CLAMP_TURNS = 1` (the team can't use X10). For calibration and the demo the team is borrowing a kettle or rice cooker (steady, resistive, clearly above the noise). A fan (about 40-70 W) is near the noise floor: highest speed only, or two fans through a power strip.
 - Team rule (docs/TASKS.md): one person handles the mains side, and the adviser is told first.
 - Plug in with the appliance OFF; unplug the splitter before moving the clamp.
 
@@ -18,8 +19,9 @@ School project: an ESP32 with one SCT-013-030 clamp measures Room A's watts and 
 
 ## Firmware (`firmware/esp32-node/esp32-node.ino`)
 - WiFi name and password go in `secrets.h` (gitignored; the sketch says how to create it). `SERVER_URL` = the backend laptop's IP on the same WiFi, port 3000.
-- Posts a 10 s average to `POST /api/readings` as room A. At start-up it zeroes the noise for 5 s (appliance must be OFF), then follows slow drift while reading 0 W. Raw idle noise is about 0.43-0.52 A (about 100 W); loads under about 35-50 W are lost in it.
-- `CALIBRATION` = known watts / shown watts, measured with a steady resistive load (kettle, rice cooker, hair dryer on heat), not motors, chargers or a cycling iron.
+- Posts a 10 s average to `POST /api/readings` as room A. At start-up it zeroes the noise for 5 s (appliance must be OFF), then follows slow drift while reading 0 W. Raw idle noise is about 0.15-0.52 A depending on the day; the 0 W cut-off is applied to raw clamp amps (MIN_AMPS 0.15), so with the calibration below, loads under about 70 W are lost in the noise.
+- Calibrated 2026-12-01 with a 650 W oven toaster (both elements): it read 315 W, so `CALIBRATION = 2.06`.
+- `CALIBRATION` = known watts / shown watts, measured with a steady resistive load (kettle, rice cooker, hair dryer on heat), not motors, chargers or a cycling iron. With only a fan, leave it at 1.0 and just compare with the fan's label (a sanity check, not a calibration).
 - `firmware/bias-test/` prints the GPIO 33 voltage, for checking the wiring.
 
 ## Backend and dashboard

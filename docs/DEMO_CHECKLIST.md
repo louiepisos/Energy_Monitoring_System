@@ -66,6 +66,8 @@ and the dashboard shows Room A as **Live**.
 Use an appliance with a known wattage (a plug-in wattmeter is best; a label is only roughly right).
 Big loads give the most accurate result (about 1000 W). Read the steady watts on the dashboard, then set
 `CALIBRATION = known watts ÷ shown watts` in `esp32-node.ino` (example: 1000 ÷ 920 = 1.087) and upload again.
+With only a fan, keep `CALIBRATION = 1.0`: a fan's label is its maximum and motors read a little high without a voltage
+sensor, so just note the shown watts next to the label as a sanity check.
 
 ---
 
@@ -85,6 +87,8 @@ Big loads give the most accurate result (about 1000 W). Read the steady watts on
    $env:SIM_ROOMS="B,C"; npm run simulate
    ```
 5. Power the ESP32 with the **appliance OFF**. For 5 s it measures the noise (it zeroes itself like a kitchen scale).
+   The fan goes on the splitter's **X1** window (`CLAMP_TURNS = 1` in the sketch). Use its **highest speed**, or two fans
+   through a power strip plugged into the splitter, so it stands clear of the sensor's noise.
 6. Open http://localhost:3000, log in as **landlord**. Room A should say **Live** within about 30 seconds
    (WiFi, then the 5 s noise check, then the first reading 10 s later).
 
