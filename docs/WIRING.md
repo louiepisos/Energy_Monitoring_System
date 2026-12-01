@@ -28,3 +28,5 @@ ESP32 DevKit, SCT-013-030 (30A, 1V output), 3.5mm jack breakout, 2 x 10k ohm res
 ## Calibrate
 Compare the ESP32's reading with a plug-in wattmeter, or a lamp with a labeled wattage,
 and adjust the calibration factor in the code until the two agree.
+
+What each part does, and our breadboard row by row: `docs/HARDWARE_EXPLAINED.md`.
